@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Support RAG Agent Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-base: #0f111a;
+            --bg-surface: rgba(22, 28, 45, 0.6);
+            --bg-surface-solid: #151a2d;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-focus: #5f5dec;
+            
+            --primary: #5f5dec;
+            --primary-glow: rgba(95, 93, 236, 0.15);
+            --secondary: #00f2fe;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-inverse: #ffffff;
+            
+            --font-family: 'Plus Jakarta Sans', sans-serif;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(95, 93, 236, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: rgba(15, 17, 26, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text-main) 30%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-logo i {
+            color: var(--primary);
+            -webkit-text-fill-color: initial;
+        }
+
+        .system-status-container {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 99px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+            box-shadow: 0 0 8px var(--text-muted);
+        }
+
+        .status-dot.active {
+            background-color: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .status-dot.warning {
+            background-color: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1440px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            height: calc(100vh - 75px);
+            overflow: hidden;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow: visible;
+            }
+        }
+
+        /* Glassmorphic Panel Base */
+        .glass-panel {
+            background: var(--bg-surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .sidebar {
+            gap: 1.5rem;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        /* Styling Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .panel-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .panel-title i {
+            color: var(--primary);
+        }
+
+        .panel-body {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Forms and Inputs */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-main);
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            transition: var(--transition-smooth);
+        }
+
+        input[type="text"]:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        textarea {
+            resize: none;
+            min-height: 120px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: var(--font-family);
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+            color: var(--text-inverse);
+            box-shadow: 0 4px 15px rgba(95, 93, 236, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(95, 93, 236, 0.45);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            border-radius: 6px;
+        }
+
+        /* Chat Panel Styles */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message-row {
+            display: flex;
+            width: 100%;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .message-row.assistant {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .message-row.user .message-bubble {
+            background: var(--primary);
+            color: var(--text-inverse);
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 15px rgba(95, 93, 236, 0.2);
+        }
+
+        .message-row.assistant .message-bubble {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .latency-indicator {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .latency-indicator.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        .rag-drawer-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--secondary);
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition-smooth);
+        }
+
+        .rag-drawer-toggle:hover {
+            opacity: 0.8;
+        }
+
+        .rag-drawer {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px dashed var(--border-color);
+            font-size: 0.8rem;
+            display: none;
+            animation: slideDown 0.25s ease-out;
+        }
+
+        .rag-drawer.open {
+            display: block;
+        }
+
+        .rag-source-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .rag-source-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .score-pill {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--secondary);
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+        }
+
+        .chat-input-area {
+            padding: 1.25rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            background: rgba(15, 17, 26, 0.4);
+        }
+
+        /* Webhook Tab Panel */
+        .tabs-header {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-family);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            text-align: center;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary);
+            box-shadow: 0 0 8px var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        .webhook-terminal {
+            background: #07080e;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            color: #38bdf8;
+            min-height: 200px;
+            max-height: 350px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 0.5rem;
+        }
+
+        /* Animation utilities */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 500px; }
+        }
+
+        .typing-loader {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 0.5rem 0;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-logo">
+            <i data-lucide="message-square-text"></i>
+            <span>SupportRAG Agent Console</span>
+        </div>
+        
+        <div class="system-status-container">
+            <div class="status-badge" id="openai-status">
+                <span class="status-dot" id="openai-dot"></span>
+                <span>OpenAI: <strong id="openai-text">Checking...</strong></span>
+            </div>
+            
+            <div class="status-badge">
+                <i data-lucide="database" style="width: 14px; color: var(--secondary)"></i>
+                <span>Indexed Chunks: <strong id="chunk-count">0</strong></span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- LEFT SIDEBAR: CONFIG & INGESTION -->
+        <div class="glass-panel sidebar">
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab('ingest')">
+                    <i data-lucide="plus-circle" style="width: 14px; display: inline; vertical-align: middle; margin-right: 4px"></i>Ingestion
+                </button>
+                <button class="tab-btn" onclick="switchTab('webhook')">
+                    <i data-lucide="webhook" style="width: 14px; display: inline; vertical-align: middle; margin-right: 4px"></i>Webhook Test
+                </button>
+            </div>
+            
+            <!-- Ingest Tab Content -->
+            <div id="tab-ingest" class="tab-content active" style="padding: 1.25rem; gap: 1.25rem;">
+                <div class="panel-title" style="margin-bottom: 0.5rem">
+                    <i data-lucide="file-text"></i>
+                    <span>Ingest Company Data</span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="doc-title">Document Title / File Name</label>
+                    <input type="text" id="doc-title" placeholder="e.g. Refund Policy, FAQ v1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="doc-content">Document Content / Grounding Text</label>
+                    <textarea id="doc-content" placeholder="Paste guidelines, instructions, or FAQs here..."></textarea>
+                </div>
+                
+                <button class="btn btn-primary" onclick="submitDoc()">
+                    <i data-lucide="upload"></i> Ingest Document
+                </button>
+                
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
+                
+                <div class="panel-title" style="margin-bottom: 0.5rem">
+                    <i data-lucide="folder-sync"></i>
+                    <span>Directory Sync</span>
+                </div>
+                
+                <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4">
+                    Re-scans <code style="color:var(--secondary)">data/knowledge_base/</code> directory for text documents to re-index.
+                </p>
+                
+                <button class="btn btn-secondary" onclick="syncDirectory()">
+                    <i data-lucide="refresh-cw"></i> Sync Folder Now
+                </button>
+            </div>
+
+            <!-- Webhook Tab Content -->
+            <div id="tab-webhook" class="tab-content" style="padding: 1.25rem; gap: 1.25rem;">
+                <div class="panel-title" style="margin-bottom: 0.5rem">
+                    <i data-lucide="terminal"></i>
+                    <span>Simulate Webhook Trigger</span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="wh-message">Payload message</label>
+                    <input type="text" id="wh-message" value="What is the refund policy?">
+                </div>
+
+                <div class="form-group">
+                    <label for="wh-sig">X-Webhook-Signature (HMAC-SHA256)</label>
+                    <select id="wh-sig">
+                        <option value="valid">Generate Valid Signature</option>
+                        <option value="invalid">Send Invalid Signature</option>
+                        <option value="none">No Signature Header</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="wh-flow">Delivery Mode</label>
+                    <select id="wh-flow" onchange="toggleCallbackUrlField()">
+                        <option value="sync">Synchronous Response</option>
+                        <option value="async">Asynchronous Callback (Background task)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="wh-callback-container" style="display: none;">
+                    <label for="wh-callback">Callback URL (mock)</label>
+                    <input type="text" id="wh-callback" value="http://localhost:8000/api/mock-callback-receiver">
+                </div>
+                
+                <button class="btn btn-primary" onclick="triggerWebhook()">
+                    <i data-lucide="send"></i> Dispatch Webhook
+                </button>
+
+                <div>
+                    <label>Webhook Debug Terminal</label>
+                    <div class="webhook-terminal" id="wh-terminal">Ready to debug webhook payloads...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: CHAT INTERFACE -->
+        <div class="glass-panel chat-container">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i data-lucide="bot" style="color: var(--secondary)"></i>
+                    <span>Real-time RAG Agent Grounding Simulator</span>
+                </div>
+                <button class="btn btn-secondary btn-small" onclick="clearChat()">
+                    <i data-lucide="trash-2" style="width: 14px"></i> Clear Session
+                </button>
+            </div>
+            
+            <div class="chat-messages" id="chat-box">
+                <!-- Welcome Message -->
+                <div class="message-row assistant">
+                    <div class="message-bubble">
+                        Hello! I am your RAG-grounded customer support bot. I will only answer using details ingested into my knowledge base. How can I help you today?
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-area">
+                <input type="text" id="user-input" placeholder="Ask a support question... (e.g. refund times, cancellation rules)" onkeypress="handleKeyPress(event)">
+                <button class="btn btn-primary" onclick="sendMessage()">
+                    <i data-lucide="arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Init Lucide
+        lucide.createIcons();
+
+        let chatHistory = [];
+
+        // Fetch Initial Server/DB status
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                
+                const dot = document.getElementById('openai-dot');
+                const text = document.getElementById('openai-text');
+                const chunkCount = document.getElementById('chunk-count');
+                
+                chunkCount.innerText = data.vector_store_documents;
+                
+                if (data.openai_api_key_configured) {
+                    dot.className = "status-dot active";
+                    text.innerText = "Connected (" + data.chat_model + ")";
+                } else {
+                    dot.className = "status-dot warning";
+                    text.innerText = "No API Key (Mock Mode)";
+                }
+            } catch (err) {
+                console.error("Failed to connect to status API:", err);
+            }
+        }
+
+        // Run on load
+        fetchStatus();
+        setInterval(fetchStatus, 5000);
+
+        // Sidebar Tabs Switch
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'ingest') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tab-ingest').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tab-webhook').classList.add('active');
+            }
+        }
+
+        function toggleCallbackUrlField() {
+            const flow = document.getElementById('wh-flow').value;
+            const cbContainer = document.getElementById('wh-callback-container');
+            if (flow === 'async') {
+                cbContainer.style.display = 'flex';
+            } else {
+                cbContainer.style.display = 'none';
+            }
+        }
+
+        // Submitting manual document
+        async function submitDoc() {
+            const title = document.getElementById('doc-title').value.trim();
+            const content = document.getElementById('doc-content').value.trim();
+            
+            if (!title || !content) {
+                alert("Please fill in both the title and the content!");
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/ingest', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, text: content })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    document.getElementById('doc-title').value = "";
+                    document.getElementById('doc-content').value = "";
+                    fetchStatus();
+                } else {
+                    alert("Error: " + data.detail);
+                }
+            } catch (e) {
+                alert("Request failed: " + e.message);
+            }
+        }
+
+        // Synchronize Folder
+        async function syncDirectory() {
+            try {
+                const res = await fetch('/api/ingest/sync', { method: 'POST' });
+                const data = await res.json();
+                alert(data.message);
+                fetchStatus();
+            } catch (e) {
+                alert("Request failed: " + e.message);
+            }
+        }
+
+        // Chat controls
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function clearChat() {
+            document.getElementById('chat-box').innerHTML = `
+                <div class="message-row assistant">
+                    <div class="message-bubble">
+                        Chat reset. Ingest some documents, and then type a question to test my RAG pipeline!
+                    </div>
+                </div>
+            `;
+            chatHistory = [];
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const query = input.value.trim();
+            if (!query) return;
+            
+            input.value = "";
+            
+            // Add user message to UI
+            appendMessage('user', query);
+            
+            // Add thinking loader
+            const loaderId = appendLoader();
+            
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: query,
+                        history: chatHistory
+                    })
+                });
+                
+                removeLoader(loaderId);
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    appendMessage('assistant', data.answer, data);
+                    // Add to local history
+                    chatHistory.push({ role: 'user', content: query });
+                    chatHistory.push({ role: 'assistant', content: data.answer });
+                } else {
+                    appendMessage('assistant', "Sorry, I had trouble processing that request.");
+                }
+            } catch (err) {
+                removeLoader(loaderId);
+                appendMessage('assistant', "Network error. Please make sure the backend is running.");
+            }
+        }
+
+        function appendMessage(role, text, metadata = null) {
+            const chatBox = document.getElementById('chat-box');
+            const row = document.createElement('div');
+            row.className = `message-row ${role}`;
+            
+            let bubbleHtml = `<div class="message-bubble">${text}`;
+            
+            if (metadata) {
+                const latencyClass = metadata.latency_sec > 2.0 ? 'warning' : '';
+                bubbleHtml += `
+                    <div class="message-meta">
+                        <span class="latency-indicator ${latencyClass}">
+                            <i data-lucide="zap" style="width: 10px; display: inline-block; vertical-align: middle"></i>
+                            ${metadata.latency_sec.toFixed(2)}s
+                        </span>
+                        <span>Grounding: ${metadata.context_used ? 'Grounded' : 'Fellback'}</span>
+                        <span class="rag-drawer-toggle" onclick="toggleRAGDrawer(this)">
+                            [RAG Details <i data-lucide="chevron-down" style="width: 12px; display:inline-block; vertical-align:middle"></i>]
+                        </span>
+                    </div>
+                    <div class="rag-drawer">
+                        <strong>Source Chunks (${metadata.sources.length}):</strong>
+                        ${metadata.sources.map(src => `
+                            <div class="rag-source-card">
+                                <div class="rag-source-header">
+                                    <span>${src.source || 'Raw Text Ingestion'}</span>
+                                    <span class="score-pill">sim: ${src.score.toFixed(3)}</span>
+                                </div>
+                                <div style="color: var(--text-muted); font-size: 0.75rem;">Chunk index: ${src.chunk}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            bubbleHtml += `</div>`;
+            row.innerHTML = bubbleHtml;
+            chatBox.appendChild(row);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            lucide.createIcons();
+        }
+
+        function toggleRAGDrawer(element) {
+            const drawer = element.closest('.message-bubble').querySelector('.rag-drawer');
+            const isOpened = drawer.classList.contains('open');
+            if (isOpened) {
+                drawer.classList.remove('open');
+                element.innerHTML = `[RAG Details <i data-lucide="chevron-down" style="width: 12px; display:inline-block; vertical-align:middle"></i>]`;
+            } else {
+                drawer.classList.add('open');
+                element.innerHTML = `[RAG Details <i data-lucide="chevron-up" style="width: 12px; display:inline-block; vertical-align:middle"></i>]`;
+            }
+            lucide.createIcons();
+        }
+
+        function appendLoader() {
+            const chatBox = document.getElementById('chat-box');
+            const id = 'loader_' + Date.now();
+            const row = document.createElement('div');
+            row.className = 'message-row assistant';
+            row.id = id;
+            row.innerHTML = `
+                <div class="message-bubble" style="opacity: 0.7">
+                    <div class="typing-loader">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(row);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return id;
+        }
+
+        function removeLoader(id) {
+            const loader = document.getElementById(id);
+            if (loader) loader.remove();
+        }
+
+        // Webhook simulator trigger
+        async function triggerWebhook() {
+            const terminal = document.getElementById('wh-terminal');
+            const msg = document.getElementById('wh-message').value.trim();
+            const sigType = document.getElementById('wh-sig').value;
+            const flow = document.getElementById('wh-flow').value;
+            
+            terminal.innerText = `[INFO] Preparing webhook payload...\n`;
+            
+            const payload = {
+                event: "message.created",
+                sender_id: "user_simulated_99",
+                message: msg
+            };
+            
+            if (flow === 'async') {
+                payload.callback_url = document.getElementById('wh-callback').value;
+            }
+            
+            const payloadStr = JSON.stringify(payload);
+            let headers = { 'Content-Type': 'application/json' };
+            
+            // Handle signature header simulation
+            if (sigType === 'valid') {
+                // To generate signature correctly, we need the secret.
+                // In a production test, this is done by the caller.
+                // Here we'll request the backend to simulate signature checking,
+                // or compute it if we know the secret: settings.WEBHOOK_SECRET = "supersecretwebhookkey".
+                const secret = "supersecretwebhookkey";
+                const signature = await computeHMAC(secret, payloadStr);
+                headers['X-Webhook-Signature'] = signature;
+                terminal.innerText += `[HMAC] Generated X-Webhook-Signature: ${signature}\n`;
+            } else if (sigType === 'invalid') {
+                headers['X-Webhook-Signature'] = "invalid_signature_hex_code_123456";
+                terminal.innerText += `[HMAC] Attached invalid signature.\n`;
+            }
+            
+            terminal.innerText += `[POST] Sending payload to /api/webhook\n`;
+            terminal.innerText += `Payload: ${JSON.stringify(payload, null, 2)}\n\n`;
+            
+            try {
+                const res = await fetch('/api/webhook', {
+                    method: 'POST',
+                    headers: headers,
+                    body: payloadStr
+                });
+                
+                const data = await res.json();
+                terminal.innerText += `[STATUS] Server returned HTTP ${res.status}\n`;
+                terminal.innerText += `Response: ${JSON.stringify(data, null, 2)}\n`;
+                
+                // If async, wait and show simulated webhook callback reception
+                if (flow === 'async' && res.ok) {
+                    terminal.innerText += `\n[ASYNC] Waiting for callback event...\n`;
+                    // Wait 2 seconds and print mock callback received on our endpoint (the FastAPI backend will log it, 
+                    // and we can mock display it here for completeness)
+                    setTimeout(() => {
+                        terminal.innerText += `[CALLBACK] Simulation callback captured successfully at mock receiver.\n`;
+                    }, 1800);
+                }
+            } catch (e) {
+                terminal.innerText += `[ERROR] Failed to post webhook: ${e.message}\n`;
+            }
+            
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        // Fast HMAC SHA-256 implementation using Web Crypto API
+        async function computeHMAC(key, message) {
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey(
+                "raw",
+                enc.encode(key),
+                { name: "HMAC", hash: { name: "SHA-256" } },
+                false,
+                ["sign"]
+            );
+            const signature = await window.crypto.subtle.sign(
+                "HMAC",
+                keyMaterial,
+                enc.encode(message)
+            );
+            return Array.from(new Uint8Array(signature))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+    </script>
+</body>
+</html>

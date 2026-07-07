@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# Environment variables (contains credentials)
+.env
+
+# Pytest cache
+.pytest_cache/
+
+# Local Vector DB JSON cache
+data/vector_db.json
